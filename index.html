@@ -2351,7 +2351,7 @@ page = 0;
             if (db) db.auth.onAuthStateChange(() => setTimeout(syncAdminState, 0));
 
             button(tools, "📜 Read all wishes", showAllWishes);
-            
+
             /* Personal greeting link */
             button(tools, "🎁 Send to a friend", () => {
                 openPanel("Friend’s name", "Copy link", async (name, input) => {
@@ -2501,6 +2501,8 @@ page = 0;
                 label(gifts.parentNode, 315, 50, "👈 Make a wish").id = "starLabel";
             })();
         </script>
+
+<script src="gallery.js"></script>
 
 </body>
 
