@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Merry Christmas | Majd Maroun</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -628,16 +629,6 @@
 
             .hint {
                 letter-spacing: 2px;
-            }
-        }
-
-        @media(prefers-reduced-motion: reduce) {
-
-            *,
-            *::before,
-            *::after {
-                animation-duration: .01ms !important;
-                animation-iteration-count: 1 !important;
             }
         }
 
@@ -1816,6 +1807,7 @@
 
         function openGift(el) {
 
+            if (el.classList.contains("open")) return;
             const i = Number(el.dataset.gift);
 
             el.classList.add("open");
@@ -2243,8 +2235,17 @@ function showAllWishes() {
                     drawWishes();
                     return;
                 }
-                const { data, error } = await db.from("christmas_wishes").select("id,name,wish,created_at")
-    .order("created_at", { ascending: false }).limit(200);
+                let result;
+                try {
+                    result = await db.from("christmas_wishes").select("id,name,wish,created_at")
+                        .order("created_at", { ascending: false }).limit(200);
+                } catch (networkError) {
+                    console.error("Could not reach Supabase:", networkError);
+                    adminStatus.textContent = "WISHES COULD NOT LOAD — CHECK YOUR CONNECTION";
+                    drawWishes();
+                    return;
+                }
+                const { data, error } = result;
                 if (error) {
                     console.error("Could not load Christmas wishes:", error);
                     adminStatus.textContent = "COULD NOT LOAD SHARED WISHES — CHECK SUPABASE SETUP";
@@ -2317,8 +2318,9 @@ function showAllWishes() {
                 if (wishes.length >= 200) return toast("The tree is full of wishes ✨");
                 openPanel("Write your wish", "Hang it on the tree", async text => {
                     const who = nameBox.value.trim().slice(0, 30);
-                    if (!who) return nameBox.focus();
-                    if (wishes.length >= SPOTS.length) return toast("The tree is full of wishes ✨");
+                    text = String(text || "").trim().slice(0, 60);
+                    if (!who) { toast("Please enter your name."); return nameBox.focus(); }
+                    if (!text) { toast("Please write a wish first."); return; }
                     const submitButton = panel.querySelector("button");
                     if (submitButton) { submitButton.disabled = true; submitButton.textContent = "Sending…"; }
                     const { data, error } = await db.from("christmas_wishes").insert({ name: who, wish: text }).select("id,name,wish,created_at").single();
@@ -2395,19 +2397,7 @@ page = 0;
             });
         })();
     </script>
-
-    <style>
-        #starLabel {
-            opacity: 0;
-            transition: opacity .6s
-        }
-
-        #treeStar.show~#starLabel {
-            opacity: 1
-        }
-    </style>
-
-    <style>
+<style>
         #starLabel {
             opacity: 0;
             transition: opacity .6s
@@ -2457,27 +2447,7 @@ page = 0;
         }
     </style>
 
-    <<style>
-        #starLabel{opacity:0;transition:opacity .6s}
-        #treeStar.show ~ #starLabel{opacity:1}
-
-        /* Gifts jump and shake until opened */
-        .gift:not(.open) .gift-inner{transform-origin:50% 100%;animation:giftJump 2s ease-in-out infinite}
-        .gift:nth-child(2) .gift-inner{animation-delay:.3s !important}
-        .gift:nth-child(3) .gift-inner{animation-delay:.6s !important}
-        @keyframes giftJump{
-        0%,55%,100%{transform:translateY(0) rotate(0)}
-        63%{transform:translateY(-10px) rotate(-6deg)}
-        71%{transform:translateY(0) rotate(5deg)}
-        79%{transform:translateY(-5px) rotate(-4deg)}
-        87%{transform:translateY(0) rotate(2deg)}
-        }
-        @media(max-width:480px){
-        body .count{top:50%;right:6px;transform:translateY(-50%)}
-        }
-        </style>
-
-        <script>
+<script>
             (() => {
                 // Hide admin login from visitors (open your link with ?admin to see it)
                 if (!new URLSearchParams(location.search).has("admin")) {
